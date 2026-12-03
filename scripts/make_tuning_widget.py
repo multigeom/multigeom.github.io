@@ -1,14 +1,16 @@
-"""Data for the landing page's 1-D widget: one neuron, scalar stimulus x ~ uniform(-4, 4), response r = f(x) + noise.
+"""Data for the landing page's 1-D widget: one neuron, scalar stimulus x ~ uniform(-3, 3), response r = f(x) + noise.
 
-Three tuning curves, all non-negative firing rates (Fig. 1 of the paper's companion work):
-  monotonic        f(x) = (A / 2) (1 + tanh(x / w))        rate 0 .. A
-  low-gain         f(x) = (A / 4) (1 + tanh(x / w))        rate 0 .. A/2
-  single-peaked    f(x) = (A / 2) (1 - tanh(|x| / w))      rate 0 .. A/2, peak at x = 0
-The monotonic and single-peaked curves have the same slope magnitude |f'(x)| everywhere.
+The three toy neurons of the NeurIPS 2026 talk and of the paper's Fig. 1 (definitions and parameters copied from the talk's
+NeurIPS2026_Oral/theme/figs/toy_neurons.py, v12 of 13 Nov 2026):
+  bell-shaped   f(x) = b(x) = exp(-x^2 / (2 S^2)), S = 0.55        smooth bell, rate 0 -> 1 -> 0, peak at x = 0
+  monotonic     f(x) = m(x) = int_{-inf}^x |b'(u)| du               = b(x) for x < 0, 2 - b(x) for x >= 0 (0 -> 1 -> 2)
+  low-gain      f(x) = 0.5 m(x)                                      rate 0 .. 1
+The monotonic and bell-shaped curves have the same slope magnitude |f'(x)| = |x| b(x) / S^2 everywhere, so the same Fisher
+information. Gaussian response noise, sd SIGMA = 0.175. Distances are measured from the left end of the axis, x0 = -3.
 For each: Fisher information J(x) = f'(x)^2 / sigma^2; blurred-stimulus Fisher J_t(x_t) of
-p_t(r | x_t) = int N(r; f(x), sigma^2) p(x | x_t) dx, computed on grids; multi-scale Fisher
-G(x) = int_0^inf E_{x_t ~ N(x, t)}[J_t(x_t)] dt; distances from a reference stimulus; and the mutual information,
-computed directly and as 1/2 <G>_{p(x)} (the identity of the paper), as a check.
+p_t(r | x_t) = int N(r; f(x), sigma^2) p(x | x_t) dx, computed on grids; multi-scale metric
+G(x) = int_0^inf E_{x_t ~ N(x, t)}[J_t(x_t)] dt; distances from x0; and the mutual information,
+computed directly and as 1/2 <G>_{p(x)} (the identity of the paper), as a check (printed with their relative difference).
 Output: static/data/tuning.json
 """
 import json
@@ -16,25 +18,26 @@ import os
 
 import numpy as np
 
-A, W, SIGMA = 1.0, 0.6, 0.08
-X = np.linspace(-4, 4, 1601)                        # stimulus grid; spacing 0.005 resolves the blur sqrt(t) >= 0.01
-XT = np.linspace(-9, 9, 3601)                        # x_t grid
+L, S, SIGMA, CLOW = 3.0, 0.55, 0.175, 0.5            # stimulus range [-L, L], bell width, noise sd, low gain (toy_neurons.py)
+X = np.linspace(-L, L, 1201)                         # stimulus grid; spacing 0.005 resolves the blur sqrt(t) >= 0.01
+XT = np.linspace(-L - 8, L + 8, 4401)                # x_t grid (same spacing)
 SUB = slice(None, None, 5)                           # the file keeps every 5th stimulus (spacing 0.025)
-R = np.linspace(-0.6, 1.6, 700)                      # response grid
-TS = np.logspace(-4, 2.3, 64)                         # blur scales t
-prior = np.ones_like(X); prior /= prior.sum()          # uniform stimulus prior on [-4, 4]
+R = np.linspace(-1.0, 3.0, 801)                      # response grid: rates 0 .. 2 plus more than 5 noise sd on each side
+TS = np.logspace(-4, 3, 64)                          # blur t, up to 1000 (toy_neurons.py integrates to t = 1000)
+prior = np.ones_like(X); prior /= prior.sum()          # uniform stimulus prior on [-L, L]
 dx, dr = X[1] - X[0], R[1] - R[0]
 
-sech2 = lambda u: 1 / np.cosh(u) ** 2
+bell = lambda x: np.exp(-x ** 2 / (2 * S ** 2))
+mono = lambda x: np.where(x < 0, bell(x), 2 - bell(x))  # int_{-inf}^x |b'(u)| du, exactly
 SLOPES = {                                           # exact f'(x)
-    "monotonic": lambda x: 0.5 * A / W * sech2(x / W),
-    "low-gain": lambda x: 0.25 * A / W * sech2(x / W),
-    "single-peaked": lambda x: -0.5 * A / W * np.where(x >= 0, 1.0, -1.0) * sech2(np.abs(x) / W),  # |slope| at the cusp: its limit
+    "monotonic": lambda x: np.abs(x) / S ** 2 * bell(x),
+    "low-gain": lambda x: CLOW * np.abs(x) / S ** 2 * bell(x),
+    "bell-shaped": lambda x: -x / S ** 2 * bell(x),
 }
 CURVES = {
-    "monotonic": lambda x: 0.5 * A * (1 + np.tanh(x / W)),
-    "low-gain": lambda x: 0.25 * A * (1 + np.tanh(x / W)),
-    "single-peaked": lambda x: 0.5 * A * (1 - np.tanh(np.abs(x) / W)),
+    "monotonic": mono,
+    "low-gain": lambda x: CLOW * mono(x),
+    "bell-shaped": bell,
 }
 
 
@@ -65,6 +68,7 @@ def smooth(Jt, t):
     return k @ Jt
 
 
+J_all, dF_all = {}, {}
 out = {"x": X[SUB].round(4).tolist(), "prior": (prior / dx)[SUB].round(5).tolist(), "t": TS.tolist(), "curves": {}}
 for name, fn in CURVES.items():
     f = fn(X)
@@ -82,7 +86,7 @@ for name, fn in CURVES.items():
     G = cum[-1]
     mi = mi_direct(f)
     mi_G = 0.5 * np.sum(prior * G)
-    x0 = np.argmin(np.abs(X + 4.0))                   # reference stimulus x0 = -4 (left end of the axis)
+    x0 = np.argmin(np.abs(X + L))                     # reference stimulus x0 = -3 (left end of the axis)
     dFR = np.abs(np.cumsum(np.sqrt(J)) * dx - (np.cumsum(np.sqrt(J)) * dx)[x0])
     dG = np.abs(np.cumsum(np.sqrt(G)) * dx - (np.cumsum(np.sqrt(G)) * dx)[x0])
     out["curves"][name] = dict(f=f[SUB].round(5).tolist(), J=J[SUB].round(4).tolist(), G=G[SUB].round(4).tolist(),
@@ -90,8 +94,12 @@ for name, fn in CURVES.items():
                                integrand=[[float(f"{v:.3g}") for v in (row / t)[SUB]] for row, t in zip(contrib, TS)],
                                dFR=dFR[SUB].round(4).tolist(), dG=dG[SUB].round(4).tolist(),
                                mi_bits=mi / np.log(2), mi_from_G_bits=mi_G / np.log(2))
-    print(f"{name:14s} MI direct {mi / np.log(2):.3f} bits, 1/2<G> {mi_G / np.log(2):.3f} bits")
-out.update(sigma=SIGMA, x0=-4.0)
+    print(f"{name:12s} MI direct {mi:.4f} nats ({mi / np.log(2):.3f} bits), 1/2<G> {mi_G:.4f} nats ({mi_G / np.log(2):.3f} bits), "
+          f"rel. diff {100 * (mi_G / mi - 1):+.2f}% | distance from -3 to 3: Fisher {dFR[-1]:.3f}, multi-scale {dG[-1]:.3f}")
+    J_all[name], dF_all[name] = J, dFR
+print(f"check: max |J_bell - J_mono| = {np.abs(J_all['bell-shaped'] - J_all['monotonic']).max():.3g}, "
+      f"max |dF_bell - dF_mono| = {np.abs(dF_all['bell-shaped'] - dF_all['monotonic']).max():.3g}")
+out.update(sigma=SIGMA, x0=-L)
 p = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "static", "data", "tuning.json")
 os.makedirs(os.path.dirname(p), exist_ok=True)
 json.dump(out, open(p, "w"), separators=(",", ":"))

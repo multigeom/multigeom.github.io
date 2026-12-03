@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Multi-scale information geometry · NeurIPS 2026 Oral</title>
-  <meta name="description" content="A representational geometry with an exact link to mutual information: the multi-scale Fisher metric, estimated with conditional diffusion models and applied to macaque V1 and V4. NeurIPS 2026 oral: paper, code and Python package.">
+  <meta name="description" content="A representational geometry with an exact link to mutual information: the multi-scale Fisher information metric, estimated with conditional diffusion models and applied to macaque V1 and V4. NeurIPS 2026 oral: paper, code and Python package.">
   <meta property="og:title" content="A multi-scale information geometry reveals the structure of mutual information in neural populations">
   <meta property="og:description" content="NeurIPS 2026 Oral. A representational geometry with an exact link to mutual information, estimated with conditional diffusion models. Paper, Python package, interactive demos.">
   <meta property="og:image" content="docs/assets/videos/eigenvector_walk_poster.png">
@@ -19,6 +19,7 @@
   </script>
   <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-svg.js"></script>
   <script defer src="static/js/landing.js"></script>
+  <script defer src="static/js/landing-animation.js"></script>
 </head>
 <body>
 
@@ -43,11 +44,13 @@
   <div class="wrap hero-grid">
     <div class="hero-text">
       <div class="badge">NeurIPS 2026 · Oral</div>
+      <!-- conference times: remove this line after the conference -->
+      <p class="event">Tuesday 8 December, Sydney · Poster: 10:00 AM to 1:00 PM, Poster Session 1 · Oral: 3:45 PM, Pyrmont Theatre</p>
       <h1>A multi-scale information geometry reveals the structure of mutual information in neural populations</h1>
-      <p class="claim">A representational geometry with an exact link to <em>mutual information</em>: averaged over stimuli, half
-        the trace of its metric equals the information a population carries. It stretches stimulus directions that contribute
-        more to that information and contracts poorly encoded ones, from fine detail to global structure. For natural images it
-        can be estimated with a conditional diffusion model.</p>
+      <p class="question">What do neurons tell the brain about an image?</p>
+      <p class="claim">Mutual information gives one number for all images together. The <em>multi-scale Fisher information
+        metric</em> shows, at each image, which changes to the image the information is about. In macaque V1 these are fine
+        edges, in V4 more global structure.</p>
       <div class="authors">
         <span>Simone Azeglio<sup>1,2</sup></span>
         <span>Steeve Laquitaine<sup>1</sup></span>
@@ -65,119 +68,138 @@
       </div>
     </div>
 
-    <div class="hero-demo card">
-      <div class="demo-head">
-        <span class="demo-title">Move the image along an eigenvector</span>
-        <span class="demo-sub">Inception encoding model fitted to macaque V1 and V4</span>
-      </div>
-      <div class="teaser-grid">
-        <div class="tcell"><div class="tlabel">multi-scale Fisher · V1</div><canvas id="t-G-V1" width="64" height="64"></canvas></div>
-        <div class="tcell"><div class="tlabel">multi-scale Fisher · V4</div><canvas id="t-G-V4" width="64" height="64"></canvas></div>
-        <div class="tcell"><div class="tlabel">Fisher information · V1</div><canvas id="t-J-V1" width="64" height="64"></canvas></div>
-        <div class="tcell"><div class="tlabel">Fisher information · V4</div><canvas id="t-J-V4" width="64" height="64"></canvas></div>
-      </div>
-      <div class="controls">
-        <button id="t-play" class="chip" aria-label="Play or pause">❚❚</button>
-        <input id="t-amp" type="range" min="-100" max="100" value="0" aria-label="Step along the eigenvector">
-        <div class="seg-wrap">
-          <div class="tlabel">eigenvector</div>
-          <div class="seg" id="t-k" role="group" aria-label="Eigenvector">
-            <button data-k="0" class="on">1</button><button data-k="1">2</button><button data-k="2">3</button><button data-k="3">4</button>
-          </div>
-        </div>
-      </div>
-      <div class="img-nav" id="t-img-nav" hidden>
-        <button id="t-prev" class="chip" aria-label="Previous image">◂</button>
-        <span id="t-img-count">Image 1 of 1</span>
-        <button id="t-next" class="chip" aria-label="Next image">▸</button>
-      </div>
-      <p class="demo-note" id="t-note">The leading eigenvectors of the multi-scale metric change the image the way natural images vary. Those of the Fisher information add
-        high-frequency noise, which natural images rarely contain.</p>
-    </div>
+    <figure class="hero-anim card" data-widget="landing-animation">
+      <div class="ig-anim-stage"></div>
+      <div class="ig-anim-controls"><button type="button" class="ig-anim-toggle" hidden>Pause</button></div>
+      <figcaption>Stimulus space around image x. A circle of steps of equal size becomes the ellipse of the multi-scale metric
+        of a digital twin of V1, and image x moves along eigenvector 1 and eigenvector 2. The grid, the warp and the
+        proportions of the ellipse are schematic.</figcaption>
+    </figure>
   </div>
 </header>
 
 <!-- ================================================================== TL;DR -->
 <section class="tldr">
   <div class="wrap three">
-    <div><h3>Exact link to information</h3><p>Averaged over stimuli, half the trace of the metric equals the mutual information:
-      $I(R;X) = \tfrac12\langle \operatorname{tr} G(x)\rangle$.</p></div>
-    <div><h3>Derived from first principles</h3><p>The metric follows from how distances should shrink as the stimulus is blurred by additive Gaussian noise. For this
-      coarse-graining, it is the only metric, up to a constant, that contracts at a rate set by the local response
+    <div><h3>Unique</h3><p>The metric follows from how distances must shrink as the stimulus is blurred by Gaussian noise. For
+      this blur, it is the only metric, up to a constant factor, that contracts at a rate set by the local response
       distribution and by what the responses encode, and that is zero when the responses carry no information.</p></div>
-    <div><h3>Practical for natural images</h3><p>A conditional diffusion model gives Monte Carlo estimates of the metric's leading
-      eigenvectors for 64&times;64-pixel images. In V1 and V4 they are robust to differences in the encoding model fitted to the
-      same area; those of the Fisher information are not.</p></div>
+    <div><h3>Its average stretch is the mutual information</h3><p>Averaged over stimuli, half the trace of the metric equals the mutual information:
+      $I(R;X) = \tfrac12\langle \operatorname{tr} G(x)\rangle$.</p></div>
+    <div><h3>Robust across models fit to the same data</h3><p>A denoising diffusion model gives Monte Carlo estimates of the
+      metric's leading eigenvectors for 64&times;64-pixel natural images. In V1 and V4 they agree across digital twins fitted
+      to the same area; those of the Fisher information do not.</p></div>
   </div>
 </section>
 
 <!-- ================================================================== IDEA -->
 <section id="idea" class="section">
   <div class="wrap">
-    <h2>The idea in one neuron</h2>
+    <h2>Same Fisher, different mutual information</h2>
     <p class="lead">The Fisher information measures how well a code separates <em>nearby</em> stimuli. Mutual information also depends
       on how well it separates stimuli that are <em>far apart</em>. Three model neurons show the difference. Each encodes a scalar
-      stimulus, uniformly distributed between $-4$ and $4$, through one tuning curve with the same Gaussian response noise.</p>
+      stimulus, uniformly distributed between $-3$ and $3$, through one tuning curve with the same Gaussian response noise.</p>
     <div class="widget card">
       <div class="wgrid">
         <figure class="wfig"><figcaption>Tuning curves $f(x)$, noise $\sigma$</figcaption><canvas id="w-tuning" class="plot"></canvas></figure>
         <figure class="wfig"><figcaption id="w-cap-contrib">G(x) up to scale t, divided by t</figcaption><canvas id="w-contrib" class="plot"></canvas></figure>
-        <figure class="wfig"><figcaption id="w-cap-dist">Distance from x₀ = −4</figcaption>
+        <figure class="wfig"><figcaption id="w-cap-dist">Distance from x₀ = −3</figcaption>
           <canvas id="w-dist" class="plot"></canvas></figure>
         <figure class="wfig"><figcaption id="w-cap-mi">Mutual information (bits) and ½⟨G⟩</figcaption><canvas id="w-mi" class="plot"></canvas></figure>
       </div>
       <div class="controls wide">
-        <label for="w-t">coarse-graining scale $t$</label>
+        <label for="w-t">blur $t$</label>
         <input id="w-t" type="range" min="0" max="63" value="0">
         <span id="w-t-val" class="mono"></span>
         <div class="seg" id="w-metric" role="group" aria-label="Geometry">
-          <button data-m="G" class="on">multi-scale</button><button data-m="J">Fisher</button>
+          <button data-m="G" class="on">multi-scale metric</button><button data-m="J">Fisher</button>
         </div>
       </div>
       <p class="demo-note" id="w-note"></p>
       <div class="legend" id="w-legend"></div>
     </div>
-    <p>The monotonic and single-peaked neurons have the same slope magnitude $|f'(x)|$ at every stimulus (<b class="pref" data-panel="w-tuning" tabindex="0">Tuning curves</b> panel), so their Fisher
-      information $J(x)=f'(x)^2/\sigma^2$ and their Fisher distances (<b class="pref" data-panel="w-dist" tabindex="0">Distance</b> panel) are identical. Yet the single-peaked neuron responds in the
+    <p class="finding">The bell-shaped neuron cannot tell $x$ from $-x$. Fisher does not see it.</p>
+    <p>The monotonic and bell-shaped neurons have the same slope magnitude $|f'(x)|$ at every stimulus (<b class="pref" data-panel="w-tuning" tabindex="0">Tuning curves</b> panel), so their Fisher
+      information $J(x)=f'(x)^2/\sigma^2$ and their Fisher distances (<b class="pref" data-panel="w-dist" tabindex="0">Distance</b> panel) are identical. Yet the bell-shaped neuron responds in the
       same way to stimuli on either side of its peak, so it carries less mutual information (<b class="pref" data-panel="w-mi" tabindex="0">Mutual information</b> panel). The low-gain neuron has a quarter of
       the monotonic neuron's Fisher information everywhere, the least of the three, but it carries more mutual information than
-      the single-peaked one.</p>
-    <p>The multi-scale metric ranks the three neurons as their mutual information does. It coarse-grains the stimulus by adding Gaussian noise of variance $t$,
-      $x_t = x+\sqrt{t}\,z$. At each scale it takes the Fisher information $J_t$ of the coarse-grained likelihood
-      $p_t(r\mid x_t)$ and averages it over the noisy stimuli. It then integrates over all scales:
-      $$G(x)=\int_0^\infty \big\langle J_t(x_t)\big\rangle_{x_t\sim\mathcal N(x,\,t)}\,dt .$$
-      For $t>0$, $J_t$ depends on the responses to neighbouring stimuli within about $\sqrt t$ and on the stimulus distribution,
-      so $G$ reflects global as well as local structure. The identity $I(R;X)=\tfrac12\langle G(x)\rangle_{p(x)}$ also holds numerically: in the <b class="pref" data-panel="w-mi" tabindex="0">Mutual information</b> panel the bars show the mutual information
-      and the black ticks $\tfrac12\langle G\rangle$.</p>
-    <p>The <b class="pref" data-panel="w-dist" tabindex="0">Distance</b> panel is the arc length from $x_0=-4$ to $x$ under a metric $g$:
+      the bell-shaped one.</p>
+    <p>The multi-scale metric ranks the three neurons as their mutual information does. The identity
+      $I(R;X)=\tfrac12\langle G(x)\rangle_{p(x)}$ also holds numerically: in the <b class="pref" data-panel="w-mi" tabindex="0">Mutual information</b> panel the bars show the mutual information
+      and the rose ticks $\tfrac12\langle G\rangle$.</p>
+    <p>The <b class="pref" data-panel="w-dist" tabindex="0">Distance</b> panel is the arc length from $x_0=-3$ to $x$ under a metric $g$:
       $$d(x_0,x)=\int_{x_0}^{x}\sqrt{g(u)}\,du,\qquad
       g(u)=\begin{cases}J(u)=f'(u)^2/\sigma^2 & \text{Fisher view},\\[2pt]
-      \displaystyle\int_0^{t}\big\langle J_s(x_s)\big\rangle_{x_s\sim\mathcal N(u,\,s)}\,ds & \text{multi-scale view, up to the scale } t \text{ of the slider}.\end{cases}$$</p>
+      \displaystyle\int_0^{t}\big\langle J_s(x_s)\big\rangle_{x_s\sim\mathcal N(u,\,s)}\,ds & \text{multi-scale view, up to the blur } t \text{ of the slider}.\end{cases}$$</p>
+  </div>
+</section>
+
+<!-- ================================================================== OBSERVER -->
+<section id="observer" class="section alt">
+  <div class="wrap">
+    <h2>An observer with limited resolution</h2>
+    <p class="lead">The observer does not see the stimulus itself, only a blurred version of it: the stimulus blurred by
+      Gaussian noise of variance $t$, $x_t = x+\sqrt{t}\,z$. To this observer, nearby stimuli get blurred together first and
+      distant stimuli stay distinguishable much longer.</p>
+    <div class="figcard narrow"><img src="static/img/figs/B1a.png" width="2000" height="835" loading="lazy"
+      alt="Stimulus space with two nearby stimuli and one distant stimulus x, each surrounded by a blur. Stimulus x maps to a blurred image x_t = x + sqrt(t) z seen by an observer. A scale bar runs from fine to coarse blur t."></div>
+    <p>We ask how distances should change for this observer as the blur grows, and make three requirements:</p>
+    <ul class="req">
+      <li><b>Contraction</b>blur shrinks distances.</li>
+      <li><b>Locality</b>the shrink rate depends only on $p_t(r\mid x_t)$ near $x_t$.</li>
+      <li><b>Sufficiency</b>blind to lossless transforms of $r$.</li>
+    </ul>
+    <div class="prose">
+    <p>Together with technical conditions given in the paper, these requirements single out one metric, the multi-scale
+      Fisher information metric. At each blur $t$ it takes the Fisher information $J_t$ of the blurred likelihood
+      $p_t(r\mid x_t)$ and averages it over the noisy stimuli. It then integrates over all blurs:
+      $$G(x)=\int_0^\infty \mathbb E_z\big[J_t(x_t)\big]\,dt ,\qquad x_t=x+\sqrt t\,z,\quad z\sim\mathcal N(0,I),$$
+      with $J_t$ the Fisher information of the blurred code. For $t>0$, $J_t$ depends on the responses to neighbouring stimuli
+      within about $\sqrt t$ and on the stimulus distribution, so $G$ reflects global as well as local structure.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================================================================== IDENTITY -->
+<section id="identity" class="section">
+  <div class="wrap">
+    <h2>Its average stretch is the mutual information</h2>
+    <p class="identity">$$\tfrac12\,\mathbb E_x\big[\operatorname{Tr} G(x)\big] = I(R;X)$$</p>
+    <figure class="fig">
+      <div class="figcard wide"><img src="static/img/figs/B2.jpg" width="2000" height="534" loading="lazy"
+        alt="Left, stimuli drawn from p(x), each joined to its nearest neighbour. Right, the same stimuli after the neural code: the space is warped, the neighbours are pulled apart, and circles become ellipses. At image x the long axis is the most informative change, the leading eigenvector of G(x)."></div>
+      <figcaption>Stimuli drawn from $p(x)$, each with its nearest neighbour; the neural code pulls the neighbours apart. The
+        trace of the multi-scale metric at $x$ says by how much, summed over directions: averaged over stimuli and halved, it
+        gives the mutual information.</figcaption>
+    </figure>
+    <p class="prose">The identity is not among the requirements: they only ask how distances shrink for the observer.</p>
   </div>
 </section>
 
 <!-- ================================================================== METHOD -->
 <section class="section alt">
-  <div class="wrap two">
-    <div>
-      <h2>Estimating it for images</h2>
-      <p>For natural images, $p_t(r\mid x_t)$ averages over every image that could have produced the noisy image $x_t$ and
-        cannot be computed directly. A conditional diffusion model trained to denoise images given neural responses gives the
-        posterior mean $\hat x(x_t, r)=\mathbb E[x\mid x_t, r]$, and by Tweedie's identity
-        $J_t(x_t)=\tfrac{1}{2t^2}\,\mathbb E[\Delta\Delta^\top]$ with $\Delta=\hat x(x_t,r)-\hat x(x_t,r')$ for two independent
-        responses $r, r'$. Responses are drawn at the denoised image $\hat x(x_t)$, an approximation most accurate at fine
-        scales. Averaging over scales, noisy images and response pairs gives a low-rank factor of $G(x)$ whose singular vectors
-        are its leading eigenvectors (Algorithm 1 of the paper).</p>
-    </div>
-    <div>
-      <h2>Applied to macaque V1 and V4</h2>
-      <p>We used multi-unit activity from Utah arrays in V1 and V4 of one of the two macaques of Papale et al. (2025), viewing
-        22,248 natural images from THINGS, and kept the 50 most reliable channels per area. Each area is modelled by frozen
-        ImageNet-trained features (InceptionV3 or ResNet-50), a per-channel spatial readout and Gaussian response noise close to
-        the trial-to-trial variability <span class="nowrap">($\sigma=0.22$)</span>; test correlations are 0.75 (V1) and 0.71 (V4) for Inception, 0.78 and
-        0.70 for ResNet-50. One conditional diffusion model per area and encoder is trained on 100,000 grayscale 64&times;64
-        TinyImageNet images, each paired with the encoder's predicted responses plus noise of the same $\sigma$.</p>
-    </div>
+  <div class="wrap">
+    <h2>A denoising diffusion model estimates the multi-scale metric</h2>
+    <p class="prose">For natural images, $p_t(r\mid x_t)$ averages over every image that could have produced the noisy image $x_t$ and
+      cannot be computed directly. A conditional diffusion model trained to denoise images given neural responses gives the
+      posterior mean $\hat x(x_t, r)=\mathbb E[x\mid x_t, r]$, and by Tweedie's identity
+      $J_t(x_t)=\tfrac{1}{2t^2}\,\mathbb E[\Delta\Delta^\top]$ with $\Delta=\hat x(x_t,r)-\hat x(x_t,r')$ for two independent
+      responses $r, r'$. Responses are drawn at the denoised image $\hat x(x_t)$, an approximation most accurate at fine
+      scales. Averaging over scales, noisy images and response pairs gives a low-rank factor of $G(x)$ whose singular vectors
+      are its leading eigenvectors (Algorithm 1 of the paper).</p>
+    <div class="figcard wide"><img src="static/img/figs/B3a.jpg" width="2000" height="356" loading="lazy"
+      alt="Image x, its blurred version x_t, and two responses r and r prime fed to a conditional diffusion model, which returns two denoised images; their squared difference, averaged over response pairs, gives J_t by Tweedie's formula."></div>
+
+    <h2 style="margin-top:48px">A digital twin of V1 and V4</h2>
+    <p class="prose">We used multi-unit activity from Utah arrays in V1 and V4 of one of the two macaques of Papale et al. (2025), viewing
+      22,248 natural images from THINGS, and kept the 50 most reliable channels per area. Each area is modelled by a digital
+      twin, an encoding model fit to the recordings: frozen
+      ImageNet-trained features (InceptionV3 or ResNet-50), a per-channel spatial readout and Gaussian response noise close to
+      the trial-to-trial variability <span class="nowrap">($\sigma=0.22$)</span>; test correlations are 0.75 (V1) and 0.71 (V4) for Inception, 0.78 and
+      0.70 for ResNet-50. One conditional diffusion model per area and encoder is trained on 100,000 grayscale 64&times;64
+      TinyImageNet images, each paired with the encoder's predicted responses plus noise of the same $\sigma$.</p>
+    <div class="figcard wide"><img src="static/img/figs/C1.png" width="2000" height="396" loading="lazy"
+      alt="Image x passes through a frozen Inception V3 network and one readout per area; predicted V1 and V4 responses are fitted to the recorded responses with a mean squared error. Scatter plots of predicted against measured responses on test images: r = 0.75 in V1 and r = 0.71 in V4."></div>
   </div>
 </section>
 
@@ -185,21 +207,64 @@
 <section id="results" class="section">
   <div class="wrap">
     <h2>Results</h2>
-    <div class="rcard">
-      <div class="rtext"><h3>Different features in V1 and V4</h3>
-        <p>The leading eigenvectors of $G(x)$ are image changes of the kind natural images contain. In V1 they are localized and
-          edge-like and carry fine detail; in V4 they are broader and follow the object's shape. The leading eigenvectors of the
-          Fisher information resemble high-frequency noise confined to the receptive fields, with nearly the same spatial
-          frequency in the two areas.</p></div>
-      <img src="docs/assets/images/cfg200/fig3_def.png" alt="Example image with V1 and V4 receptive fields and the leading four eigenvectors of G(x) and J(x)" loading="lazy">
+    <div class="rcard stack">
+      <div class="rtext prose"><h3>What do V1 and V4 tell us about an image?</h3>
+          <p>The leading eigenvectors of $G(x)$ are image changes of the kind natural images contain. In V1 they are localized and
+            edge-like and carry fine detail; in V4 they are broader and follow the object's shape. The leading eigenvectors of the
+            Fisher information resemble high-frequency noise confined to the receptive fields, with nearly the same spatial
+            frequency in the two areas.</p>
+          <p class="finding"><span class="k-v1">V1: fine edges</span> · <span class="k-v4">V4: global structure</span></p></div>
+      <figure class="fig">
+        <div class="figcard wide"><img src="static/img/figs/C2.jpg" width="2000" height="654" loading="lazy"
+          alt="Image x and eigenvectors 1 and 2 at image x, in red and blue over the image: for the multi-scale metric, a fine edge along the contour of the eye in V1 and broader changes over the eye and face in V4; for the Fisher information, high-frequency pixel noise in both areas."></div>
+        <figcaption>Eigenvectors 1 and 2 at image x of the multi-scale metric and of the Fisher information, for the Inception
+          digital twin of V1 and of V4. Red and blue mark pixels that change in opposite directions.</figcaption>
+      </figure>
+        <div class="hero-demo card viewer-wide">
+          <div class="demo-head">
+            <span class="demo-title">Move the image along an eigenvector</span>
+            <span class="demo-sub">Inception digital twin of macaque V1 and V4</span>
+          </div>
+          <div class="teaser-grid">
+            <div class="tcell"><div class="tlabel"><span class="k-ms">multi-scale metric</span> · <span class="k-v1">V1</span></div><canvas id="t-G-V1" width="64" height="64"></canvas></div>
+            <div class="tcell"><div class="tlabel"><span class="k-ms">multi-scale metric</span> · <span class="k-v4">V4</span></div><canvas id="t-G-V4" width="64" height="64"></canvas></div>
+            <div class="tcell"><div class="tlabel"><span class="k-fisher">Fisher information</span> · <span class="k-v1">V1</span></div><canvas id="t-J-V1" width="64" height="64"></canvas></div>
+            <div class="tcell"><div class="tlabel"><span class="k-fisher">Fisher information</span> · <span class="k-v4">V4</span></div><canvas id="t-J-V4" width="64" height="64"></canvas></div>
+          </div>
+          <div class="controls">
+            <button id="t-play" class="chip" aria-label="Play or pause">❚❚</button>
+            <input id="t-amp" type="range" min="-100" max="100" value="0" aria-label="Step along the eigenvector">
+            <div class="seg-wrap">
+              <div class="tlabel">eigenvector</div>
+              <div class="seg" id="t-k" role="group" aria-label="Eigenvector">
+                <button data-k="0" class="on">1</button><button data-k="1">2</button><button data-k="2">3</button><button data-k="3">4</button>
+              </div>
+            </div>
+          </div>
+          <div class="img-nav" id="t-img-nav" hidden>
+            <button id="t-prev" class="chip" aria-label="Previous image">◂</button>
+            <span id="t-img-count">Image 1 of 1</span>
+            <button id="t-next" class="chip" aria-label="Next image">▸</button>
+          </div>
+          <p class="demo-note" id="t-note">The leading eigenvectors of the multi-scale metric change the image the way natural images vary. Those of the Fisher information add
+            high-frequency noise, which natural images rarely contain.</p>
+        </div>
     </div>
-    <div class="rcard">
-      <div class="rtext"><h3>Robust to the choice of encoding model</h3>
-        <p>Two encoding models fitted to the same area agree on the leading eigenvectors of $G(x)$ more than one model fitted to
-          the two areas. For the Fisher information the ordering reverses, so its leading eigenvectors depend more on the
-          encoding model than on the recorded area. (Subspace alignment of the top $k$ eigenvectors averaged over
-          200 held-out images.)</p></div>
-      <img src="docs/assets/images/cfg200/fig4_de.png" alt="Subspace alignment of the top-k eigenvectors of G(x) and J(x) against k" loading="lazy">
+    <div class="rcard stack">
+      <div class="rtext prose"><h3>Neural code, or model artifacts?</h3>
+        <p>Two digital twins fitted to the same area agree on the leading eigenvectors of $G(x)$ more than one digital twin
+          fitted to the two areas. For the Fisher information the ordering reverses, so its leading eigenvectors depend more on
+          the digital twin than on the recorded area. (Subspace alignment of the 10 leading eigenvectors averaged over 200
+          held-out images.)</p></div>
+      <div class="figpair">
+        <div class="figcard"><img src="static/img/figs/C3a.png" width="1200" height="1167" loading="lazy"
+          alt="Image x is fed to two digital twins, Inception V3 and ResNet-50, each fitted to the recorded V1 and V4 responses; each gives a geometry, and the question is whether the two geometries are the same."></div>
+        <div class="figcol">
+          <div class="figcard"><img src="static/img/figs/C3c.svg" width="658" height="198" loading="lazy"
+          alt="Bar chart of the alignment of the leading eigenvectors. Same area, two digital twins: multi-scale metric 0.79 in V1 and 0.81 in V4, Fisher 0.12 and 0.11. Same digital twin, two areas: multi-scale metric 0.44 for Inception and 0.45 for ResNet, Fisher 0.31 and 0.22."></div>
+          <p class="finding">The multi-scale metric agrees across models fit to the same data</p>
+        </div>
+      </div>
     </div>
     <div class="rcard">
       <div class="rtext"><h3>Stable across nearby images</h3>
@@ -210,6 +275,12 @@
       <img src="docs/assets/images/cfg200/fig5.png" alt="Metric ellipses of G(x) and J(x) for two encoding models on a grid of perturbed images" loading="lazy">
     </div>
     <details class="more"><summary>More figures</summary>
+      <figure><img src="docs/assets/images/cfg200/fig3_def.png" alt="Example image with V1 and V4 receptive fields and the leading four eigenvectors of G(x) and J(x)" loading="lazy">
+        <figcaption>Figure 3 of the paper: image x with the V1 and V4 receptive fields, and eigenvectors of $G(x)$ and $J(x)$
+          in each area.</figcaption></figure>
+      <figure><img src="docs/assets/images/cfg200/fig4_de.png" alt="Subspace alignment of the top-k eigenvectors of G(x) and J(x) against k" loading="lazy">
+        <figcaption>Subspace alignment of the top $k$ eigenvectors of $G(x)$ and $J(x)$ against $k$, averaged over 200 held-out
+          images.</figcaption></figure>
       <figure><img src="docs/assets/images/cfg200/fig4_bc.png" alt="Leading eigenvectors for each encoding model fitted to V1 and V4" loading="lazy">
         <figcaption>Leading eigenvectors of $G(x)$ and $J(x)$ for each encoding model fitted to V1 and V4: Inception, ResNet-50,
           and an ON-OFF model whose front-end has 12 physiologically motivated parameters. The ON-OFF model gives more interpretable Fisher eigenvectors,

@@ -15,7 +15,7 @@
       for (const key of KEYS) out.V[key] = D[key].map(vec);
       return out;
     };
-    // image 0 is the frog of teaser.json; the others are static/data/teaser_img<idx>.json, loaded on demand
+    // image 0 is image x of teaser.json (the frog); the others are static/data/teaser_img<idx>.json, loaded on demand
     const files = [null, ...(T.cycle || []).map((i) => `static/data/teaser_img${String(i).padStart(4, "0")}.json`)];
     const cache = [decode(T)];
     let cur = 0, x0 = cache[0].x0, V = cache[0].V;
@@ -103,34 +103,36 @@
   /* ------------------------------------------------------------------ one-neuron widget */
   async function widget() {
     const D = await (await fetch("static/data/tuning.json")).json();
-    const names = ["monotonic", "low-gain", "single-peaked"];
+    const names = ["monotonic", "low-gain", "bell-shaped"];            // keys of tuning.json: the talk's toy neurons
+    const label = { "monotonic": "monotonic", "low-gain": "low-gain", "bell-shaped": "bell-shaped" };
     let col = {};
-    const dash = { "monotonic": [], "low-gain": [], "single-peaked": [6, 4] };
+    const dash = { "monotonic": [], "low-gain": [], "bell-shaped": [6, 4] };
     const slider = document.getElementById("w-t"), tval = document.getElementById("w-t-val"), note = document.getElementById("w-note");
     let metric = "G";
 
-    const xt = [-4, -2, 0, 2, 4];
+    const L = -D.x0, xt = [-3, -2, -1, 0, 1, 2, 3];   // stimulus range [-L, L], L = 3
     // tick labels of an autoscaled axis, and its rounded-up maximum (a multiple of 0.5 x a power of ten)
     const fmt = (v) => (v === 0 ? "0" : Math.abs(v) >= 1e3 || Math.abs(v) < 1e-2 ? v.toExponential(0).replace("e+", "e") : String(+v.toPrecision(2)));
     const nice = (v) => { const e = Math.pow(10, Math.floor(Math.log10(v))); return (Math.ceil((v / e) * 2) / 2) * e; };
     function draw() {
-      col = { "monotonic": css("--c-mono"), "low-gain": css("--c-low"), "single-peaked": css("--c-peak") };
+      col = { "monotonic": css("--c-mono"), "low-gain": css("--c-low"), "bell-shaped": css("--c-peak") };
       document.getElementById("w-legend").innerHTML = names.map((n) =>
-        `<span><i style="background:${col[n]}"></i>${n}</span>`).join("") +
+        `<span><i style="background:${dash[n].length ? `repeating-linear-gradient(90deg, ${col[n]} 0 6px, transparent 6px 10px)` : col[n]}"></i>${label[n]}</span>`).join("") +
         `<span><i style="background:${css("--line")}"></i>uniform stimulus distribution</span>`;
       const ti = +slider.value, t = D.t[ti];
       tval.textContent = "t = " + (t < 0.01 ? t.toExponential(1) : t.toPrecision(2));
       const pmax = Math.max(...D.prior);
+      const fmax = Math.max(...names.map((n) => Math.max(...D.curves[n].f)));          // 2: the monotonic neuron's top rate
       // tuning curves
       plot(document.getElementById("w-tuning"),
-        [{ x: D.x, y: D.prior.map((p) => (p / pmax) * 0.3), fill: css("--line") }]
+        [{ x: D.x, y: D.prior.map((p) => (p / pmax) * 0.25 * fmax), fill: css("--line") }]
           .concat(names.map((n) => ({ x: D.x, y: D.curves[n].f, color: col[n], dash: dash[n] }))),
-        { xlim: [-4, 4], ylim: [-0.05, 1.1], xticks: xt, yticks: [0, 0.5, 1], xlabel: "stimulus x" });
-      // panel 2: G(x) integrated up to the scale t of the slider, divided by t (it equals J(x) as t -> 0), or J(x) itself
+        { xlim: [-L, L], ylim: [-0.08, 1.1 * fmax], xticks: xt, yticks: [0, fmax / 2, fmax], xlabel: "stimulus x" });
+      // panel 2: G(x) integrated up to the blur t of the slider, divided by t (it equals J(x) as t -> 0), or J(x) itself
       const cap = document.getElementById("w-cap-contrib");
       let ys;
       if (metric === "G") {
-        cap.textContent = "G(x) up to scale t, divided by t";
+        cap.textContent = "G(x) up to blur t, divided by t";
         ys = names.map((n) => D.curves[n].cum[ti].map((v) => v / t));
       } else {
         cap.textContent = "Fisher information J(x)";
@@ -139,25 +141,25 @@
       const ymax2 = nice(Math.max(...ys.flat()) * 1.05);
       plot(document.getElementById("w-contrib"),
         names.map((n, i) => ({ x: D.x, y: ys[i], color: col[n], dash: dash[n] })),
-        { xlim: [-4, 4], ylim: [0, ymax2], xticks: xt, yticks: [0, ymax2 / 2, ymax2], yfmt: fmt, xlabel: "stimulus x" });
-      // panel 3: distance from x0 = -4, the integral of sqrt(metric) from x0: under G integrated up to t, or under J
+        { xlim: [-L, L], ylim: [0, ymax2], xticks: xt, yticks: [0, ymax2 / 2, ymax2], yfmt: fmt, xlabel: "stimulus x" });
+      // panel 3: distance from x0 = -3, the integral of sqrt(metric) from x0: under G integrated up to t, or under J
       const dcap = document.getElementById("w-cap-dist");
       let dist;
       if (metric === "G") {
-        dcap.textContent = "Distance from x₀ = −4, G up to t";
+        dcap.textContent = "Distance from x₀ = −3, G up to t";
         dist = names.map((n) => {
           const g = D.curves[n].cum[ti], out = [0];
           for (let i = 1; i < g.length; i++) out.push(out[i - 1] + 0.5 * (Math.sqrt(g[i]) + Math.sqrt(g[i - 1])) * (D.x[i] - D.x[i - 1]));
           return out;
         });
       } else {
-        dcap.textContent = "Distance from x₀ = −4, Fisher";
+        dcap.textContent = "Distance from x₀ = −3, Fisher";
         dist = names.map((n) => D.curves[n].dFR);
       }
       const dmax = nice(Math.max(...dist.flat()) * 1.05);
       plot(document.getElementById("w-dist"),
         names.map((n, i) => ({ x: D.x, y: dist[i], color: col[n], dash: dash[n] })),
-        { xlim: [-4, 4], ylim: [0, dmax], xticks: xt, yticks: [0, dmax / 2, dmax], yfmt: fmt, xlabel: "stimulus x", vline: D.x0 });
+        { xlim: [-L, L], ylim: [0, dmax], xticks: xt, yticks: [0, dmax / 2, dmax], yfmt: fmt, xlabel: "stimulus x", vline: D.x0 });
       // panel 4: mutual information (bar) and 1/2 <G> averaged over the uniform stimulus, G integrated up to t (tick)
       document.getElementById("w-cap-mi").textContent = metric === "G" ? "Mutual info (bits) and ½⟨G⟩ up to t" : "Mutual information (bits) and ½⟨G⟩";
       const meanX = (g) => { let a = 0; for (let i = 1; i < g.length; i++) a += 0.5 * (g[i] + g[i - 1]) * (D.x[i] - D.x[i - 1]); return a / (D.x[D.x.length - 1] - D.x[0]); };
@@ -168,24 +170,24 @@
         const mi = D.curves[n].mi_bits;
         const mg = metric === "G" ? (0.5 * meanX(D.curves[n].cum[ti])) / Math.LN2 : D.curves[n].mi_from_G_bits;
         P.g.fillStyle = col[n]; P.g.fillRect(P.X(i + 0.25), P.Y(mi), P.X(i + 0.75) - P.X(i + 0.25), P.Y(0) - P.Y(mi));
-        P.g.strokeStyle = css("--ink"); P.g.lineWidth = 2; P.g.beginPath();
+        P.g.strokeStyle = css("--ms"); P.g.lineWidth = 2.5; P.g.beginPath();
         P.g.moveTo(P.X(i + 0.18), P.Y(mg)); P.g.lineTo(P.X(i + 0.82), P.Y(mg)); P.g.stroke();
         P.g.fillStyle = css("--muted"); P.g.textAlign = "center"; P.g.font = "10px Inter, sans-serif";
         // hyphenated names on two lines, so that neighbouring labels do not overlap in a narrow panel
-        const parts = n.includes("-") ? [n.split("-")[0] + "-", n.split("-")[1]] : [n];
+        const nm = label[n], parts = nm.includes("-") ? [nm.split("-")[0] + "-", nm.split("-")[1]] : [nm];
         parts.forEach((line, k) => P.g.fillText(line, P.X(i + 0.5), P.Y(0) + 13 + 11 * k));
         // the neuron's tuning curve, drawn small under its label
         const x0t = P.X(i + 0.2), wt = P.X(i + 0.8) - x0t, y0t = P.Y(0) + 38, ht = 22, f = D.curves[n].f;
-        P.g.strokeStyle = col[n]; P.g.lineWidth = 1.5; P.g.beginPath();
-        f.forEach((v, k) => { const px = x0t + (k / (f.length - 1)) * wt, py = y0t + ht - v * ht; k ? P.g.lineTo(px, py) : P.g.moveTo(px, py); });
-        P.g.stroke();
+        P.g.strokeStyle = col[n]; P.g.lineWidth = 1.5; P.g.setLineDash(dash[n]); P.g.beginPath();
+        f.forEach((v, k) => { const px = x0t + (k / (f.length - 1)) * wt, py = y0t + ht - (v / fmax) * ht; k ? P.g.lineTo(px, py) : P.g.moveTo(px, py); });
+        P.g.stroke(); P.g.setLineDash([]);
       });
       const ref = (id, txt) => `<b class="pref" data-panel="${id}" tabindex="0">${txt}</b>`;
       note.innerHTML = metric === "G"
         ? (t < 0.002
-            ? `At the finest scales the ${ref("w-contrib", "G(x)")} panel equals the Fisher information J(x), so the monotonic and single-peaked neurons coincide.`
-            : `At coarser scales the ${ref("w-contrib", "G(x)")} panel falls below the Fisher information and the single-peaked neuron gains less than the monotonic one: once the stimulus is coarse-grained, stimuli on either side of its peak give similar response distributions. In the ${ref("w-mi", "Mutual information")} panel, the bars show the mutual information and the black ticks ½⟨G⟩ integrated up to t, which reach the bars as t grows.`)
-        : `Fisher geometry: the monotonic and single-peaked neurons have identical Fisher information (${ref("w-contrib", "J(x)")} panel) and identical distances (${ref("w-dist", "Distance")} panel), and the low-gain neuron has the smallest. Their mutual information (${ref("w-mi", "Mutual information")} panel) is ordered differently: monotonic, then low-gain, then single-peaked.`;
+            ? `At the smallest blur the ${ref("w-contrib", "G(x)")} panel equals the Fisher information J(x), so the monotonic and bell-shaped neurons coincide.`
+            : `At larger blur the ${ref("w-contrib", "G(x)")} panel falls below the Fisher information and the bell-shaped neuron gains less than the monotonic one: once the stimulus is blurred, stimuli on either side of its peak give similar response distributions. In the ${ref("w-mi", "Mutual information")} panel, the bars show the mutual information and the rose ticks ½⟨G⟩ integrated up to t, which reach the bars as t grows.`)
+        : `Fisher geometry: the monotonic and bell-shaped neurons have identical Fisher information (${ref("w-contrib", "J(x)")} panel) and identical distances (${ref("w-dist", "Distance")} panel), and the low-gain neuron has the smallest. Their mutual information (${ref("w-mi", "Mutual information")} panel) is ordered differently: monotonic, then low-gain, then bell-shaped.`;
     }
     slider.addEventListener("input", draw);
     document.querySelectorAll("#w-metric button").forEach((b) => b.addEventListener("click", () => {
@@ -203,10 +205,11 @@
   async function explorer() {
     const E = await (await fetch("static/data/explorer.json")).json();
     const thumbs = document.getElementById("x-thumbs"), sprite = document.getElementById("x-sprite"), rows = document.getElementById("x-rows");
-    const enc = { inception: "Inception", resnet50: "ResNet-50" }, met = { G: "multi-scale", J: "Fisher" };
+    const enc = { inception: "Inception", resnet50: "ResNet-50" }, met = { G: '<span class="k-ms">multi-scale</span>', J: '<span class="k-fisher">Fisher</span>' };
+    const area = { V1: '<span class="k-v1">V1</span>', V4: '<span class="k-v4">V4</span>' };
     const n = E.rows.length, tot = n * (E.tile + E.pad) - E.pad;
     rows.style.gridTemplateRows = E.rows.map((_, i) => `${E.tile}fr` + (i < n - 1 ? ` ${E.pad}fr` : "")).join(" ");
-    rows.innerHTML = E.rows.map((r, i) => `<div class="${i === n / 2 ? "sep" : ""}">${met[r.metric]} · ${r.area} · ${enc[r.encoder]}</div>` +
+    rows.innerHTML = E.rows.map((r, i) => `<div class="${i === n / 2 ? "sep" : ""}"><span>${met[r.metric]} · ${area[r.area] || r.area} · ${enc[r.encoder]}</span></div>` +
       (i < n - 1 ? "<span></span>" : "")).join("");
     function select(idx, el) {
       sprite.src = `static/img/explorer/img${String(idx).padStart(4, "0")}.png`;
