@@ -7,11 +7,16 @@
   --line: #e2dfd8;
   --accent: #2f4fb3;
   --accent-ink: #ffffff;
-  --v1: #1f6fb5;
-  --v4: #e0a000;
-  --c-mono: #1f6fb5;
-  --c-low: #7aa6d6;
-  --c-peak: #c0392b;
+  /* colour key of the talk and the poster: Fisher teal, multi-scale metric rose, V1 blue, V4 amber */
+  --fisher: #2A8C7E;
+  --ms: #B23A62;
+  --v1: #3B7DC4;
+  --v4: #E3A33B;
+  --v4-text: #A86B0C;
+  /* one-neuron widget, as in the talk: monotonic ink (solid), bell-shaped purple (dashed), low-gain grey */
+  --c-mono: #1d1d1f;
+  --c-low: #9a9aa2;
+  --c-peak: #7A4FB5;
   --code-bg: #f0eee8;
   --shadow: 0 1px 2px rgba(0,0,0,.04), 0 6px 24px rgba(0,0,0,.06);
 }
@@ -25,9 +30,12 @@
       --line: #2c3037;
       --accent: #8ea6ff;
       --accent-ink: #0e1120;
-      --c-mono: #6aa8ea;
-      --c-low: #a9c8ec;
-      --c-peak: #f07a6a;
+      --fisher: #4FC3B0;
+      --ms: #E0567A;
+      --v4-text: #E3A33B;
+      --c-mono: #eceae6;
+      --c-low: #7d7d86;
+      --c-peak: #A98BDB;
       --code-bg: #23262c;
       --shadow: 0 1px 2px rgba(0,0,0,.3), 0 6px 24px rgba(0,0,0,.35);
   }
@@ -41,9 +49,12 @@
     --line: #2c3037;
     --accent: #8ea6ff;
     --accent-ink: #0e1120;
-    --c-mono: #6aa8ea;
-    --c-low: #a9c8ec;
-    --c-peak: #f07a6a;
+    --fisher: #4FC3B0;
+    --ms: #E0567A;
+    --v4-text: #E3A33B;
+    --c-mono: #eceae6;
+    --c-low: #7d7d86;
+    --c-peak: #A98BDB;
     --code-bg: #23262c;
     --shadow: 0 1px 2px rgba(0,0,0,.3), 0 6px 24px rgba(0,0,0,.35);
 }
@@ -76,7 +87,7 @@ code, pre, .mono { font-family: "JetBrains Mono", ui-monospace, monospace; font-
 
 /* hero */
 .hero { padding: 48px 0 36px; }
-.hero-grid { display: grid; grid-template-columns: 1.1fr 1fr; gap: 40px; align-items: center; }
+.hero-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; align-items: center; }
 .badge { display: inline-block; background: var(--accent); color: var(--accent-ink); font-weight: 600; font-size: .8rem;
   letter-spacing: .06em; text-transform: uppercase; padding: 5px 12px; border-radius: 99px; margin-bottom: 18px; }
 .claim { font-size: 1.12rem; color: var(--muted); margin: 14px 0 18px; }
@@ -182,14 +193,89 @@ details.abstract p { color: var(--muted); margin-top: 12px; }
 .bib .copy { position: absolute; right: 10px; top: 10px; }
 .foot { padding: 30px 0 40px; color: var(--muted); font-size: .85rem; }
 
+/* display formulas wider than a phone scroll sideways inside their line */
+mjx-container[display="true"] { display: block; overflow-x: auto; overflow-y: hidden; max-width: 100%; }
+
+/* colour key in text */
+.k-ms { color: var(--ms); }
+.k-fisher { color: var(--fisher); }
+.k-v1 { color: var(--v1); }
+.k-v4 { color: var(--v4-text); }
+
+/* hero additions: event line, the talk's question, hero animation */
+.event { color: var(--muted); font-size: .88rem; margin: -8px 0 14px; }   /* oral and poster times: remove after the conference */
+.question { font-family: "Source Serif 4", Georgia, serif; font-size: clamp(1.1rem, 1.8vw, 1.3rem); color: var(--ms); margin: 4px 0 0; }
+.hero-anim { padding: 14px 16px 10px; margin: 0; min-width: 0; }
+.hero-anim figcaption { color: var(--muted); font-size: .84rem; margin-top: 6px; }
+
+/* hero animation (static/js/landing-animation.js), ported from the blog series; the stage reserves its height */
+.ig-anim-stage { position: relative; aspect-ratio: 820 / 400; }
+.ig-anim-stage svg { display: block; width: 100%; height: 100%; overflow: visible; font-family: Inter, system-ui, sans-serif; }
+.ig-anim-stage .ig-la-frame { fill: none; stroke: var(--line); stroke-width: 1; }
+.ig-anim-stage .ig-la-grid { fill: none; stroke: var(--muted); stroke-width: 1; opacity: .45; }
+.ig-anim-stage .ig-la-circle { fill: none; stroke: var(--ink); stroke-width: 2; }
+.ig-anim-stage .ig-la-ellipse { fill: none; stroke: var(--ms); stroke-width: 2.5; }
+.ig-anim-stage .ig-la-ellipse-fill { fill: color-mix(in srgb, var(--ms) 14%, transparent); stroke: none; }
+.ig-anim-stage .ig-la-axis-long { stroke: var(--ms); stroke-width: 2.5; }
+.ig-anim-stage .ig-la-axis-short { stroke: var(--ink); stroke-width: 2; }
+.ig-anim-stage .ig-la-end-long { fill: var(--ms); }
+.ig-anim-stage .ig-la-end-short { fill: var(--ink); }
+.ig-anim-stage .ig-la-dot { fill: var(--ink); }
+.ig-anim-stage .ig-la-thumb image, .ig-anim-stage .ig-la-tile image, .ig-anim-stage .ig-la-overlay image { image-rendering: pixelated; }
+.ig-anim-stage svg svg { overflow: hidden; }
+.ig-anim-stage .ig-la-thumb-border { fill: none; stroke: var(--ink); stroke-width: 1; }
+.ig-anim-stage .ig-la-border-long, .ig-anim-stage .ig-la-border-short { fill: none; stroke: var(--line); stroke-width: 1; }
+.ig-anim-stage .ig-la-border-long.is-active { stroke: var(--ms); stroke-width: 3; }
+.ig-anim-stage .ig-la-border-short.is-active { stroke: var(--ink); stroke-width: 3; }
+.ig-anim-stage .ig-la-leader { stroke: var(--muted); stroke-width: 1.2; stroke-dasharray: 5 4; }
+.ig-anim-stage .ig-la-title { font-size: 17px; font-weight: 500; fill: var(--muted); }
+.ig-anim-stage .ig-la-label { font-size: 15px; fill: var(--muted); }
+.ig-anim-stage .ig-la-rose { fill: var(--ms); }
+.ig-anim-stage svg.is-video .ig-la-title { font-size: 23px; }
+.ig-anim-stage svg.is-video .ig-la-label { font-size: 19px; }
+.ig-anim-stage svg.is-video .ig-la-area { font-size: 19px; font-weight: 500; fill: var(--ink); }
+.ig-anim-controls { display: flex; justify-content: flex-end; min-height: 30px; }
+.ig-anim-toggle { border: 1px solid var(--line); background: var(--card); color: var(--ink); border-radius: 8px; padding: 4px 12px;
+  cursor: pointer; font: inherit; font-size: .85rem; }
+.ig-anim-toggle:hover { border-color: var(--accent); }
+@media (max-width: 640px) { .ig-anim-stage { aspect-ratio: 360 / 560; } }
+
+/* drawn figures of the talk and poster: white rounded card in both themes, never wider than the container */
+.figcard { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 14px; margin: 18px 0; max-width: 100%; }
+.figcard img { display: block; width: 100%; height: auto; }
+.figcard.narrow { max-width: 760px; }
+.figcard.small { max-width: 520px; }
+figure.fig { margin: 18px 0; }
+figure.fig > figcaption { color: var(--muted); font-size: .9rem; max-width: 820px; }
+.finding { font-family: "Source Serif 4", Georgia, serif; font-weight: 600; font-size: 1.12rem; color: var(--ms); margin: 8px 0 16px; }
+.prose { max-width: 820px; }
+.req { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin: 18px 0; padding: 0; list-style: none; }
+.req li { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; font-size: .95rem; }
+.req li b { display: block; color: var(--ms); }
+.identity { font-size: 1.2rem; }
+.figpair { display: grid; grid-template-columns: 1fr 1.3fr; gap: 18px; align-items: center; }
+.figpair .figcard { margin: 0; }
+.rcard.stack { grid-template-columns: 1fr; gap: 10px; }
+/* results: the eigenvector viewer at full width, its four tiles in one row (2 x 2 on a phone), each at most 240 px */
+.viewer-wide { margin-top: 8px; }
+.viewer-wide .teaser-grid { grid-template-columns: repeat(4, minmax(0, 240px)); justify-content: center; gap: 14px; }
+.viewer-wide .controls, .viewer-wide .demo-note { max-width: 1002px; margin-left: auto; margin-right: auto; }
+.figcol { min-width: 0; }
+.figcol .finding { margin: 14px 0 0; }
+.rcard > *, figure.fig { min-width: 0; }   /* grid items: let wide figure cards scroll inside instead of widening the grid */
+
 /* responsive */
 @media (max-width: 900px) {
-  .hero-grid, .two, .rcard, .explorer { grid-template-columns: 1fr; }
+  .hero-grid, .two, .rcard, .explorer, .figpair { grid-template-columns: 1fr; }
+  .req { grid-template-columns: 1fr; }
   .three { grid-template-columns: 1fr; gap: 16px; }
   .wgrid { grid-template-columns: 1fr 1fr; }
   .nav-links a { margin-left: 12px; }
   .thumbs { grid-template-columns: repeat(6, 1fr); }
   .nbcards { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 640px) {
+  .viewer-wide .teaser-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 520px) {
   .nav-links { display: none; }
@@ -198,4 +284,7 @@ details.abstract p { color: var(--muted); margin-top: 12px; }
   .xcols, .xbody { grid-template-columns: 96px 1fr; }
   .thumbs { grid-template-columns: repeat(4, 1fr); }
   .nbcards { grid-template-columns: 1fr; }
+  /* wide drawn figures: the card scrolls sideways on a phone so that their labels stay readable */
+  .figcard.wide { overflow-x: auto; }
+  .figcard.wide img { width: 680px; max-width: none; }
 }
